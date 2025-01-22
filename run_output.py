@@ -100,7 +100,7 @@ def main():
 	else: ub = bounds.contamination[1]*0.99
 	bounds.contamination = (lb,ub)
 
-	outputDataframe(Path(args.config),Path(args.out))
+	outputDataframe(Path(args.config),Path(args.out),bounds)
 
 if __name__ == '__main__':
 	main()
