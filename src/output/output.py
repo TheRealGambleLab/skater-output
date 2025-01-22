@@ -25,8 +25,8 @@ def outputDataframe(config_path:Path,out_path:Path,bounds:Bounds=None):
 	else:
 		# Get timepoints
 		times = np.array(config['experimental']['times'])
-		def chk(solutions:list[OptimizerSolution]) -> list[RateData]:
-			check_skater(solutions,times,bounds)
+		def chk(x:list[OptimizerSolution]) -> list[RateData]:
+			check_skater(x,times,bounds)
 
 	# Create dataframe from solutions
 	dataframe = create_dataframe(solutions,chk)
