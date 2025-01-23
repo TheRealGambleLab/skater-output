@@ -10,8 +10,8 @@ dependencies = [
 	"pandas>=1.5.2",
 	"pyyaml>=6.0",
 	"pybigwig>=0.3.22",
-	"formats",
-	"optimizeSkater"
+	"formats@git+ssh://git@github.com/TheRealGambleLab/skater-formats",
+	"optimizeSkater@git+ssh://git@github.com/TheRealGambleLab/skater-optimize"
 ]
 requires-python = ">=3.9.19"
 readme = "README.md"
@@ -25,5 +25,5 @@ output2 = "run_output2:main"
 distribution = false
 
 [tool.uv.sources]
-formats = {git = "ssh://git@github.com/TheRealGambleLab/skater-formats"}
-optimizeSkater = {git = "ssh://git@github.com/TheRealGambleLab/skater-optimize"}
+formats = {path = "../skater-formats", editable = true}
+optimizeSkater = {path = "../skater-optimize", editable = true}
