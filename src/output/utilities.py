@@ -137,9 +137,9 @@ def event_str(introns:list[tuple[int,int]],cps:list[int],n:tuple[int,int,int],ne
 	
 	# Add junctions to eventCode
 	junction = []
-	for i in local_introns:
+	for j,i in enumerate(local_introns):
 		if neg_strand: i = (i[1],i[0])
-		temp = [-1,-1]
+		temp = [-1,-1,j]
 		for j in critPoint: #critPoint is still sorted list
 			if i[0] == j[0] and (j[1] == 'f' or j[1] == 'F'): # critpoint is intron start
 				temp[0] = j[2]
@@ -148,8 +148,8 @@ def event_str(introns:list[tuple[int,int]],cps:list[int],n:tuple[int,int,int],ne
 		if temp[0] < 0 or temp[1] < 0: raise TypeError('Invalid Intron')
 		junction.append(temp)
 	junction.sort(key=lambda x: (x[1],x[0]))
-	for i,j in enumerate(junction):
-		if i == i_idx: code += 'J'+str(j[0])+'_'+str(j[1])
+	for j in junction:
+		if j[2] == i_idx: code += 'J'+str(j[0])+'_'+str(j[1])
 		else: code += 'j'+str(j[0])+'_'+str(j[1])
 	return code
 
