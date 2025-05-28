@@ -5,6 +5,9 @@ from formats import OptimizerSolution
 from .utilities import ConvergeError, RateData, overlap, define_events
 
 def check(solutions:list[OptimizerSolution]) -> list[RateData]:
+	# Convert scores into total RSS
+	for x in solutions: x.scores = np.sum(x.scores)
+	
 	# Sort arguments based on RSS
 	solutions.sort(key=lambda x: x.scores)
 	s0 = solutions[0]
