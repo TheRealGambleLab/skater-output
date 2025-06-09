@@ -1,6 +1,6 @@
 [project]
 name = "output"
-version = "0.1.0"
+version = "0.1.1"
 description = "Outputs results of optimization as dataframe"
 authors = [
     {name = "Joshua Saltzberg", email = "joshua.saltzberg@einsteinmed.edu"},
