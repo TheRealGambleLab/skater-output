@@ -4,7 +4,6 @@ import pandas as pd
 
 from pathlib import Path
 from copy import deepcopy
-from typing import Callable
 from dataclasses import dataclass
 from collections import defaultdict
 
@@ -164,36 +163,6 @@ def define_events(intron_list:list[tuple[int,int]],cps_list:list[int],temp:list[
 			else:
 				out[i] = event_str(local_introns,cps_list,(0,0,cps_list[i-len(intron_list)]),neg_strand)
 	return out
-
-def create_dataframe(data_sets:dict[str,list[OptimizerSolution]],check:Callable[[list[OptimizerSolution]],list[RateData]]) -> pd.DataFrame:
-
-	# Allocate lists for pandas dataframe
-	lines = {'chromosome':[],'strand':[],'gene':[],'type':[],'start':[],'stop':[],'value':[],'replicated':[],'converged':[],'lower':[],'upper':[],'valid_dependencies':[],'event':[]}
-
-	for q in data_sets.values():
-		if len(q) < 2: continue
-		try: data_list = check(q)
-		except ConvergeError: continue
-
-		for line in data_list:
-			lines['chromosome'].append(line.chromosome)
-			lines['strand'].append(line.strand)
-			lines['gene'].append(line.gene)
-			lines['type'].append(line.type)
-			lines['start'].append(line.start)
-			lines['stop'].append(line.stop)
-			lines['value'].append(line.value)
-			lines['replicated'].append(line.replicated)
-			lines['converged'].append(line.converged)
-			lines['lower'].append(line.lower)
-			lines['upper'].append(line.upper)
-			lines['valid_dependencies'].append(line.valid_dependencies)
-			lines['event'].append(line.event)
-	
-	# Convert to categorical data
-	for c in ['chromosome','strand','gene','type','event']: lines[c] = pd.Categorical(lines[c])
-
-	return pd.DataFrame(lines)
 
 def export_pandas(dataframe:pd.DataFrame,out_path:Path) -> None:
 	if out_path.suffix == '.parquet': dataframe.to_parquet(out_path,index=False)

@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 
 from formats import Bounds, OptimizerSolution
 from optimizeSkater.core import getTau
@@ -82,7 +81,7 @@ def check(solutions:list[OptimizerSolution],timepoints:np.ndarray,bounds:Bounds)
 		any_lower = False
 		any_upper = False
 		for i in range(len(timepoints)-2):
-			idx = i-len(timepoints)-1
+			idx = i-len(timepoints)
 			win_end = win_start + s0.parameters[idx]*(timepoints[i+1] - timepoints[i])
 			replicated = abs(s0.parameters[idx]-s1.parameters[idx])/s0.parameters[idx]<0.01
 			converged = s0.status[idx]=='T'
@@ -90,7 +89,7 @@ def check(solutions:list[OptimizerSolution],timepoints:np.ndarray,bounds:Bounds)
 			upper = s0.parameters[idx]>local_bound[idx][1]
 			if win_start < gene_end: # Current window starts before final CPS
 				any_lower = any_lower or lower
-				any_upper - any_upper or upper
+				any_upper = any_upper or upper
 			chk = chk and replicated and converged and (not upper)
 			
 			done = True
@@ -110,7 +109,7 @@ def check(solutions:list[OptimizerSolution],timepoints:np.ndarray,bounds:Bounds)
 		any_lower = False
 		any_upper = False
 		for i in range(len(timepoints)-2):
-			idx = i-len(timepoints)-1
+			idx = i-len(timepoints)
 			win_start = win_end - s0.parameters[idx]*(timepoints[i+1] - timepoints[i])
 			replicated = abs(s0.parameters[idx]-s1.parameters[idx])/s0.parameters[idx]<0.01
 			converged = s0.status[idx]=='T'
@@ -118,7 +117,7 @@ def check(solutions:list[OptimizerSolution],timepoints:np.ndarray,bounds:Bounds)
 			upper = s0.parameters[idx]>local_bound[idx][1]
 			if win_end > gene_start: # Current window starts before final CPS
 				any_lower = any_lower or lower
-				any_upper - any_upper or upper
+				any_upper = any_upper or upper
 			chk = chk and replicated and converged and (not upper)
 			
 			done = True
@@ -134,76 +133,22 @@ def check(solutions:list[OptimizerSolution],timepoints:np.ndarray,bounds:Bounds)
 	# Calculate tauC
 	if strand == '+': distance = max(s0.tes)-s0.tss
 	else: distance = s0.tss-min(s0.tes)
-	tauC_0 = getTau(np.array(s0.parameters[-1*len(timepoints)-1:-3]),timepoints,np.array([distance]))[0]
-	tauC_1 = getTau(np.array(s1.parameters[-1*len(timepoints)-1:-3]),timepoints,np.array([distance]))[0]
+	tauC_0 = getTau(np.array(s0.parameters[-1*len(timepoints):-2]),timepoints,np.array([distance]))[0]
+	tauC_1 = getTau(np.array(s1.parameters[-1*len(timepoints):-2]),timepoints,np.array([distance]))[0]
+	rate_0 = distance / tauC_0
+	rate_1 = distance / tauC_1
 	converged = (tauC_0 % 5 > 0.01) and (tauC_0 % 5 < 4.99)
-	elongation_rates.append(RateData(chrom,strand,gene,'tauC',gene_start,gene_end,tauC_0,abs(tauC_0-tauC_1)/tauC_0<0.01,converged,any_lower,any_upper,chk,''))
+	elongation_rates.append(RateData(chrom,strand,gene,'rate',gene_start,gene_end,rate_0,abs(rate_0-rate_1)/rate_0<0.01,converged,any_lower,any_upper,chk,''))
+	#NOTE: THIS IS NOT THE SAME AS TT, WHERE THE WINDOW ENDS AT THE FIRST CPS INSTEAD OF THE LAST
 
 	# Contamination
-	contamination = [RateData(chrom,strand,gene,n,gene_start,gene_end,s0.parameters[-i-1],abs(s0.parameters[-i-1] - s1.parameters[-i-1]) / s0.parameters[-i] < 0.01,s0.status[-i-1] == 'T',s0.parameters[-i-1] < local_bound[-i-1][0],s0.parameters[-i] > local_bound[-i-1][1],False,'') for i,n in enumerate(['contamination','unreleased','alpha'])]
-	# Check Unreleased, contamination, and alpha dependencies
+	contamination = [RateData(chrom,strand,gene,n,gene_start,gene_end,s0.parameters[-i-1],abs(s0.parameters[-i-1] - s1.parameters[-i-1]) / s0.parameters[-i] < 0.01,s0.status[-i-1] == 'T',s0.parameters[-i-1] < local_bound[-i-1][0],s0.parameters[-i] > local_bound[-i-1][1],False,'') for i,n in enumerate(['contamination','unreleased'])]
+	# Check Unreleased, contamination
 	# Contamination
-	contamination[0].valid_dependencies = (contamination[1].replicated and contamination[1].converged and (not contamination[1].lower) and (not contamination[1].upper)) and (contamination[2].replicated and contamination[2].converged and (not contamination[2].lower) and (not contamination[2].upper))
+	contamination[0].valid_dependencies = contamination[1].replicated and contamination[1].converged and (not contamination[1].lower) and (not contamination[1].upper)
 	
 	# Unreleased
-	contamination[1].valid_dependencies = (contamination[0].replicated and contamination[0].converged and (not contamination[0].lower) and (not contamination[0].upper)) and (contamination[2].replicated and contamination[2].converged and (not contamination[2].lower) and (not contamination[2].upper))
-
-	# Alpha
-	contamination[2].valid_dependencies = (contamination[0].replicated and contamination[0].converged and (not contamination[0].lower) and (not contamination[0].upper)) and (contamination[1].replicated and contamination[1].converged and (not contamination[1].lower) and (not contamination[1].upper))
+	contamination[1].valid_dependencies = contamination[0].replicated and contamination[0].converged and (not contamination[0].lower) and (not contamination[0].upper)
 
 	output = initiation_rates + splice_rates + elongation_rates + contamination
 	return output
-
-from typing import Callable
-
-def create_dataframe(data_sets:dict[str,list[OptimizerSolution]],timepoints:np.ndarray,bounds:Bounds,check:Callable[[list[OptimizerSolution]],list[RateData]]) -> pd.DataFrame:
-
-	# Allocate lists for pandas dataframe
-	lines = {'chromosome':[],'strand':[],'gene':[],'type':[],'start':[],'stop':[],'value':[],'replicated':[],'converged':[],'lower':[],'upper':[],'valid_dependencies':[],'event':[]}
-
-	for q in data_sets.values():
-		if len(q) < 2: continue
-		try: data_list = check(q,timepoints,bounds)
-		except ConvergeError: continue
-
-		for line in data_list:
-			lines['chromosome'].append(line.chromosome)
-			lines['strand'].append(line.strand)
-			lines['gene'].append(line.gene)
-			lines['type'].append(line.type)
-			lines['start'].append(line.start)
-			lines['stop'].append(line.stop)
-			lines['value'].append(line.value)
-			lines['replicated'].append(line.replicated)
-			lines['converged'].append(line.converged)
-			lines['lower'].append(line.lower)
-			lines['upper'].append(line.upper)
-			lines['valid_dependencies'].append(line.valid_dependencies)
-			lines['event'].append(line.event)
-	
-	# Convert to categorical data
-	for c in ['chromosome','strand','gene','type','event']: lines[c] = pd.Categorical(lines[c])
-
-	return pd.DataFrame(lines)
-
-
-def extend_dataframe(data_set:pd.DataFrame) -> pd.DataFrame:
-	"""
-	Creates a pandas dataframe containing calculated rates for spawnGs, spawnGb, drbGs,drbGb, and gene average enlongation rate (rate)
-	
-	Parameters:
-	data_sets : pandas dataframe of skater rates
-	
-	Returns:
-	pandas dataframe
-	"""
-	new_rows = []
-	for gene,gene_df in data_set.groupby('gene'):
-		# Calculate pairwise combination rates
-		gene_df.set_index('type',inplace=True)
-		for x,y in [('spawn','Gs'),('spawn','Gb'),('drb','Gs'),('drb','Gb')]:
-			flag = min(gene_df.loc[x,'flag'],gene_df.loc[y,'flag'])
-			value = gene_df.loc[x,'value']*gene_df.loc[y,'value']
-			new_rows.append({'chromosome':gene_df.loc[x,'chromosome'],'strand':gene_df.loc[x,'strand'],'gene':gene,'type':x+y,'start':gene_df.loc[x,'start'],'stop':gene_df.loc[x,'stop'],'value':value,'flag':flag})
-		new_rows.append({'chromosome':gene_df.loc['tauC','chromosome'],'strand':gene_df.loc['tauC','strand'],'gene':gene,'type':'rate','start':gene_df.loc['tauC','start'],'stop':gene_df.loc['tauC','stop'],'value':(gene_df.loc['tauC','stop']-gene_df.loc['tauC','start'])/gene_df.loc['tauC','value'],'flag':gene_df.loc['tauC','flag']})
-	return pd.DataFrame(new_rows)
