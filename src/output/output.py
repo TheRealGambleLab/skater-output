@@ -14,7 +14,7 @@ from .utilities import RateData, ConvergeError, unpack_solution_set, export_pand
 def create_dataframe(data_sets:dict[str,list[OptimizerSolution]],check:Callable[[list[OptimizerSolution]],list[RateData]]) -> pd.DataFrame:
 
 	# Allocate lists for pandas dataframe
-	lines = {'chromosome':[],'strand':[],'gene':[],'type':[],'start':[],'stop':[],'value':[],'replicated':[],'converged':[],'lower':[],'upper':[],'valid_dependencies':[],'event':[]}
+	lines = {'chromosome':[],'strand':[],'gene':[],'type':[],'start':[],'stop':[],'value':[],'replicated':[],'converged':[],'lower':[],'upper':[],'valid_dependencies':[],'empirics':[],'event':[]}
 
 	for q in data_sets.values():
 		if len(q) < 2: continue
@@ -35,6 +35,7 @@ def create_dataframe(data_sets:dict[str,list[OptimizerSolution]],check:Callable[
 			lines['upper'].append(line.upper)
 			lines['valid_dependencies'].append(line.valid_dependencies)
 			lines['event'].append(line.event)
+			lines['empirics'].append(line.empirics)
 	
 	# Convert to categorical data
 	return pd.DataFrame({c:pd.Categorical(lines[c]) if c in ['chromosome','strand','gene','type','event'] else lines[c] for c in lines.keys()})

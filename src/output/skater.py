@@ -19,7 +19,8 @@ def check(solutions:list[OptimizerSolution],timepoints:np.ndarray,bounds:Bounds)
 	solutions.sort(key=lambda x: x.scores)
 	s0 = solutions[0]
 	s1 = solutions[1]
-	
+	if len(s0.empirics) == 0: s0.empirics = np.nan*s0.parameters
+
 	# Determine if solutions have converged
 	if (s1.scores - s0.scores) > 0.001*s0.scores: raise ConvergeError()
 
@@ -41,7 +42,7 @@ def check(solutions:list[OptimizerSolution],timepoints:np.ndarray,bounds:Bounds)
 	# Iterate through parameters:
 
 	# Initiation parameters
-	initiation_rates = [RateData(chrom,strand,gene,n,gene_start,gene_end,s0.parameters[i],abs(s0.parameters[i] - s1.parameters[i]) / s0.parameters[i] < 0.01,s0.status[i] == 'T',s0.parameters[i] < local_bound[i][0],s0.parameters[i] > local_bound[i][1],False,'') for i,n in enumerate(['Gs','Gb','spawn','drb'])]
+	initiation_rates = [RateData(chrom,strand,gene,n,gene_start,gene_end,s0.parameters[i],abs(s0.parameters[i] - s1.parameters[i]) / s0.parameters[i] < 0.01,s0.status[i] == 'T',s0.parameters[i] < local_bound[i][0],s0.parameters[i] > local_bound[i][1],False,'',s0.empirics[i]) for i,n in enumerate(['Gs','Gb','spawn','drb'])]
 	# Check Gs, Gb, spawn, drb dependencies:
 	# Gs: Gb & spawn
 	initiation_rates[0].valid_dependencies = (initiation_rates[1].replicated and initiation_rates[1].converged and (not initiation_rates[1].lower) and (not initiation_rates[1].upper)) and (initiation_rates[2].replicated and initiation_rates[2].converged and (not initiation_rates[2].lower) and (not initiation_rates[2].upper))
@@ -56,11 +57,11 @@ def check(solutions:list[OptimizerSolution],timepoints:np.ndarray,bounds:Bounds)
 	initiation_rates[3].valid_dependencies = (initiation_rates[1].replicated and initiation_rates[1].converged and (not initiation_rates[1].lower) and (not initiation_rates[1].upper)) and (initiation_rates[2].replicated and initiation_rates[2].converged and (not initiation_rates[2].upper))
 
 	# Introns / CPS
-	splice_rates = [RateData(chrom,strand,gene,'splice',s0.introns[i][0],s0.introns[i][1],s0.parameters[j],abs(s0.parameters[j] - s1.parameters[j]) / s0.parameters[j] < 0.01,s0.status[j] == 'T',s0.parameters[j] < local_bound[j][0],s0.parameters[j] > local_bound[j][1],False,'') for i,j in enumerate(np.arange(4,4+len(s0.introns)))]
+	splice_rates = [RateData(chrom,strand,gene,'splice',s0.introns[i][0],s0.introns[i][1],s0.parameters[j],abs(s0.parameters[j] - s1.parameters[j]) / s0.parameters[j] < 0.01,s0.status[j] == 'T',s0.parameters[j] < local_bound[j][0],s0.parameters[j] > local_bound[j][1],False,'',s0.empirics[j]) for i,j in enumerate(np.arange(4,4+len(s0.introns)))]
 	if strand == '+':
-		splice_rates.extend([RateData(chrom,strand,gene,'cleave',s0.tes[i],s0.tes[i]+1,s0.parameters[j],abs(s0.parameters[j] - s1.parameters[j]) / s0.parameters[j] < 0.01,s0.status[j] == 'T',s0.parameters[j] < local_bound[j][0],s0.parameters[j] > local_bound[j][1],False,'') for i,j in enumerate(np.arange(4+len(s0.introns),4+len(s0.introns)+len(s0.tes)))])
+		splice_rates.extend([RateData(chrom,strand,gene,'cleave',s0.tes[i],s0.tes[i]+1,s0.parameters[j],abs(s0.parameters[j] - s1.parameters[j]) / s0.parameters[j] < 0.01,s0.status[j] == 'T',s0.parameters[j] < local_bound[j][0],s0.parameters[j] > local_bound[j][1],False,'',s0.empirics[j]) for i,j in enumerate(np.arange(4+len(s0.introns),4+len(s0.introns)+len(s0.tes)))])
 	else:
-		splice_rates.extend([RateData(chrom,strand,gene,'cleave',s0.tes[i]-1,s0.tes[i],s0.parameters[j],abs(s0.parameters[j] - s1.parameters[j]) / s0.parameters[j] < 0.01,s0.status[j] == 'T',s0.parameters[j] < local_bound[j][0],s0.parameters[j] > local_bound[j][1],False,'') for i,j in enumerate(np.arange(4+len(s0.introns),4+len(s0.introns)+len(s0.tes)))])
+		splice_rates.extend([RateData(chrom,strand,gene,'cleave',s0.tes[i]-1,s0.tes[i],s0.parameters[j],abs(s0.parameters[j] - s1.parameters[j]) / s0.parameters[j] < 0.01,s0.status[j] == 'T',s0.parameters[j] < local_bound[j][0],s0.parameters[j] > local_bound[j][1],False,'',s0.empirics[j]) for i,j in enumerate(np.arange(4+len(s0.introns),4+len(s0.introns)+len(s0.tes)))])
 	
 	# Find intron dependencies
 	temp = overlap(s0.introns,s0.tes)
@@ -98,7 +99,7 @@ def check(solutions:list[OptimizerSolution],timepoints:np.ndarray,bounds:Bounds)
 			else: done = False
 
 			if int(win_start) != int(win_end):
-				elongation_rates.append(RateData(chrom,strand,gene,'elongation',int(win_start),int(win_end),s0.parameters[idx],replicated,converged,lower,upper,chk,''))
+				elongation_rates.append(RateData(chrom,strand,gene,'elongation',int(win_start),int(win_end),s0.parameters[idx],replicated,converged,lower,upper,chk,'',s0.empirics[idx]))
 
 			if done: break
 			else: win_start = win_end
@@ -126,23 +127,23 @@ def check(solutions:list[OptimizerSolution],timepoints:np.ndarray,bounds:Bounds)
 			else: done = False
 
 			if int(win_start) != int(win_end):
-				elongation_rates.append(RateData(chrom,strand,gene,'elongation',int(win_start),int(win_end),s0.parameters[idx],replicated,converged,lower,upper,chk,''))
+				elongation_rates.append(RateData(chrom,strand,gene,'elongation',int(win_start),int(win_end),s0.parameters[idx],replicated,converged,lower,upper,chk,'',s0.empirics[idx]))
 
 			if done: break
 			else: win_end = win_start
 	# Calculate tauC
-	if strand == '+': distance = max(s0.tes)-s0.tss
-	else: distance = s0.tss-min(s0.tes)
+	if strand == '+': distance = min(s0.tes)-s0.tss
+	else: distance = s0.tss-max(s0.tes)
 	tauC_0 = getTau(np.array(s0.parameters[-1*len(timepoints):-2]),timepoints,np.array([distance]))[0]
 	tauC_1 = getTau(np.array(s1.parameters[-1*len(timepoints):-2]),timepoints,np.array([distance]))[0]
 	rate_0 = distance / tauC_0
 	rate_1 = distance / tauC_1
 	converged = (tauC_0 % 5 > 0.01) and (tauC_0 % 5 < 4.99)
-	elongation_rates.append(RateData(chrom,strand,gene,'rate',gene_start,gene_end,rate_0,abs(rate_0-rate_1)/rate_0<0.01,converged,any_lower,any_upper,chk,''))
+	elongation_rates.append(RateData(chrom,strand,gene,'rate',gene_start,gene_end,rate_0,abs(rate_0-rate_1)/rate_0<0.01,converged,any_lower,any_upper,chk,'',np.nan))
 	#NOTE: THIS IS NOT THE SAME AS TT, WHERE THE WINDOW ENDS AT THE FIRST CPS INSTEAD OF THE LAST
 
 	# Contamination
-	contamination = [RateData(chrom,strand,gene,n,gene_start,gene_end,s0.parameters[-i-1],abs(s0.parameters[-i-1] - s1.parameters[-i-1]) / s0.parameters[-i] < 0.01,s0.status[-i-1] == 'T',s0.parameters[-i-1] < local_bound[-i-1][0],s0.parameters[-i] > local_bound[-i-1][1],False,'') for i,n in enumerate(['contamination','unreleased'])]
+	contamination = [RateData(chrom,strand,gene,n,gene_start,gene_end,s0.parameters[-i-1],abs(s0.parameters[-i-1] - s1.parameters[-i-1]) / s0.parameters[-i] < 0.01,s0.status[-i-1] == 'T',s0.parameters[-i-1] < local_bound[-i-1][0],s0.parameters[-i] > local_bound[-i-1][1],False,'',s0.empirics[-i]) for i,n in enumerate(['contamination','unreleased'])]
 	# Check Unreleased, contamination
 	# Contamination
 	contamination[0].valid_dependencies = contamination[1].replicated and contamination[1].converged and (not contamination[1].lower) and (not contamination[1].upper)

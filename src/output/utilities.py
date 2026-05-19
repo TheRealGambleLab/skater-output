@@ -26,6 +26,7 @@ class RateData:
 	upper:bool
 	valid_dependencies:bool
 	event:str
+	empirics:float
 
 def unpack_solution_set(directory:Path)->dict[str,list[OptimizerSolution]]:
 	"""
