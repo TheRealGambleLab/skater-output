@@ -35,9 +35,13 @@ def check(solutions:list[OptimizerSolution],timepoints:np.ndarray,bounds:Bounds)
 	if strand == '+': 
 		gene_start = s0.tss
 		gene_end = max(s0.tes)
+		rate_start = s0.tss
+		rate_end = min(s0.tes)
 	else: 
 		gene_start = min(s0.tes)
 		gene_end = s0.tss
+		rate_start = max(s0.tes)
+		rate_end = s0.tss
 
 	# Iterate through parameters:
 
@@ -139,8 +143,7 @@ def check(solutions:list[OptimizerSolution],timepoints:np.ndarray,bounds:Bounds)
 	rate_0 = distance / tauC_0
 	rate_1 = distance / tauC_1
 	converged = (tauC_0 % 5 > 0.01) and (tauC_0 % 5 < 4.99)
-	elongation_rates.append(RateData(chrom,strand,gene,'rate',gene_start,gene_end,rate_0,abs(rate_0-rate_1)/rate_0<0.01,converged,any_lower,any_upper,chk,'',np.nan))
-	#NOTE: THIS IS NOT THE SAME AS TT, WHERE THE WINDOW ENDS AT THE FIRST CPS INSTEAD OF THE LAST
+	elongation_rates.append(RateData(chrom,strand,gene,'rate',rate_start,rate_end,rate_0,abs(rate_0-rate_1)/rate_0<0.01,converged,any_lower,any_upper,chk,'',np.nan))
 
 	# Contamination
 	contamination = [RateData(chrom,strand,gene,n,gene_start,gene_end,s0.parameters[-i-1],abs(s0.parameters[-i-1] - s1.parameters[-i-1]) / s0.parameters[-i] < 0.01,s0.status[-i-1] == 'T',s0.parameters[-i-1] < local_bound[-i-1][0],s0.parameters[-i] > local_bound[-i-1][1],False,'',s0.empirics[-i]) for i,n in enumerate(['contamination','unreleased'])]
