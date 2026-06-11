@@ -34,7 +34,7 @@ def check(solutions:list[OptimizerSolution]) -> list[RateData]:
 
 	# Iterate through parameters:
 	g = RateData(chrom,strand,gene,'g',gene_start,gene_end,s0.parameters[0],abs(s0.parameters[0] - s1.parameters[0]) / s0.parameters[0] < 0.01,s0.status[0] == 'T',s0.parameters[0] < 1.01*10**-5, s0.parameters[0] > 0.99*10**3,True,'',s0.empirics[0])
-	p = RateData(chrom,strand,gene,'rate',rate_start,rate_end,s0.parameters[-1],abs(s0.parameters[-1] - s1.parameters[-1]) / s0.parameters[-1] < 0.01,s0.status[-1] == 'T',s0.parameters[-1] < 1.01*10, s0.parameters[-1] > 0.99*15000,True,'',s0.empirics[0])
+	p = RateData(chrom,strand,gene,'rate',rate_start,rate_end,s0.parameters[-1],abs(s0.parameters[-1] - s1.parameters[-1]) / s0.parameters[-1] < 0.01,s0.status[-1] == 'T',s0.parameters[-1] < 1.01*10, s0.parameters[-1] > 0.99*15000,True,'',s0.empirics[-1])
 
 	# Introns / CPS
 	splice_rates = [RateData(chrom,strand,gene,'splice',s0.introns[i][0],s0.introns[i][1],s0.parameters[j],abs(s0.parameters[j] - s1.parameters[j]) / s0.parameters[j] < 0.01,s0.status[j] == 'T',s0.parameters[j] < 1.01*10**-5,s0.parameters[j] > 0.99*10**3,False,'',s0.empirics[j]) for i,j in enumerate(np.arange(1,1+len(s0.introns)))] + [RateData(chrom,strand,gene,'cleave',s0.tes[i],s0.tes[i]+1,s0.parameters[j],abs(s0.parameters[j] - s1.parameters[j]) / s0.parameters[j] < 0.01,s0.status[j] == 'T',s0.parameters[j] < 1.01*10**-5,s0.parameters[j] > 0.99*10**3,False,'',s0.empirics[j]) for i,j in enumerate(np.arange(1+len(s0.introns),1+len(s0.introns)+len(s0.tes)))]
