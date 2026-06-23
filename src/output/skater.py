@@ -99,7 +99,7 @@ def check(solutions:list[OptimizerSolution],timepoints:np.ndarray,bounds:Bounds)
 			
 			done = True
 			if win_end > end: win_end = end
-			elif i == 7: win_end = end
+			elif i == len(timepoints)-3: win_end = end
 			else: done = False
 
 			if int(win_start) != int(win_end):
@@ -127,7 +127,7 @@ def check(solutions:list[OptimizerSolution],timepoints:np.ndarray,bounds:Bounds)
 			
 			done = True
 			if win_start < start: win_start = start
-			elif i == 7: win_start = start
+			elif i == len(timepoints)-3: win_start = start
 			else: done = False
 
 			if int(win_start) != int(win_end):
@@ -146,7 +146,11 @@ def check(solutions:list[OptimizerSolution],timepoints:np.ndarray,bounds:Bounds)
 	elongation_rates.append(RateData(chrom,strand,gene,'rate',rate_start,rate_end,rate_0,abs(rate_0-rate_1)/rate_0<0.01,converged,any_lower,any_upper,chk,'',np.nan))
 
 	# Contamination
-	contamination = [RateData(chrom,strand,gene,n,gene_start,gene_end,s0.parameters[-i-1],abs(s0.parameters[-i-1] - s1.parameters[-i-1]) / s0.parameters[-i] < 0.01,s0.status[-i-1] == 'T',s0.parameters[-i-1] < local_bound[-i-1][0],s0.parameters[-i] > local_bound[-i-1][1],False,'',s0.empirics[-i]) for i,n in enumerate(['contamination','unreleased'])]
+	contamination:list[RateData] = []
+	for i, n in enumerate(['contamination', 'unreleased']):
+		idx = -i - 1
+		contamination.append(RateData(chrom, strand, gene, n, gene_start, gene_end,s0.parameters[idx],abs(s0.parameters[idx] - s1.parameters[idx]) / s0.parameters[idx] < 0.01,s0.status[idx] == 'T',s0.parameters[idx] < local_bound[idx][0],s0.parameters[idx] > local_bound[idx][1],False,'',s0.empirics[idx]))
+
 	# Check Unreleased, contamination
 	# Contamination
 	contamination[0].valid_dependencies = contamination[1].replicated and contamination[1].converged and (not contamination[1].lower) and (not contamination[1].upper)
